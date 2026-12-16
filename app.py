@@ -25,11 +25,31 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import PolynomialFeatures, StandardScaler
 
 # --------------------------------------------------------------------------- config
-st.set_page_config(page_title="Pump Performance Predictor",
-                   page_icon="⚙️", layout="wide")
+BASE = Path(__file__).resolve().parent
+LOGO = BASE / "assets" / "pumpwise_logo.png"                  # matches page bg
+LOGO_SIDE = BASE / "assets" / "pumpwise_logo_sidebar.png"     # matches sidebar bg
+
+st.set_page_config(page_title="PumpWise — Pump Performance Predictor",
+                   page_icon=str(LOGO) if LOGO.exists() else "⚙️", layout="wide")
+
+PAGE_BG = "#EAF4FA"      # keep in step with .streamlit/config.toml backgroundColor
 
 sns.set_theme(style="whitegrid")
-plt.rcParams.update({"figure.dpi": 110, "axes.titlesize": 11, "axes.labelsize": 10})
+plt.rcParams.update({
+    "figure.dpi": 110, "axes.titlesize": 11, "axes.labelsize": 10,
+    # Charts sit directly on the page, so the figure border must take the page
+    # colour or every plot renders as a white rectangle on the blue background.
+    # The plotting area itself stays white, which reads as a deliberate card.
+    "figure.facecolor": PAGE_BG,
+    "savefig.facecolor": PAGE_BG,
+    "axes.facecolor": "white",
+    "axes.edgecolor": "#B9D4E8",
+    "text.color": "#102A43",
+    "axes.labelcolor": "#102A43",
+    "xtick.color": "#102A43",
+    "ytick.color": "#102A43",
+    "grid.color": "#DCE9F3",
+})
 
 RANDOM_STATE = 42
 PUMPS = ["P1", "P2", "P3"]
@@ -57,8 +77,6 @@ LABELS = {
 }
 TARGETS = {"H_cfd_m": "Head at BEP", "eta_cfd_pct": "Hydraulic efficiency at BEP"}
 UNIT = {"H_cfd_m": "m", "eta_cfd_pct": "%"}
-
-BASE = Path(__file__).resolve().parent
 
 
 # ----------------------------------------------------------------------- data/model
@@ -117,12 +135,20 @@ def predict(row: dict, pump: str) -> dict:
 
 
 # ------------------------------------------------------------------------- 1. intro
-st.title("⚙️ Centrifugal Pump Performance Predictor")
-st.markdown(
-    "A machine-learning surrogate that predicts **head** and **hydraulic efficiency** "
-    "at the best-efficiency point from impeller geometry — in milliseconds instead of "
-    "the hours a CFD solve would take."
-)
+head_logo, head_text = st.columns([1, 3], vertical_alignment="center")
+with head_logo:
+    if LOGO.exists():
+        st.image(str(LOGO), use_container_width=True)
+with head_text:
+    st.title("Centrifugal Pump Performance Predictor")
+    st.markdown(
+        "A machine-learning surrogate that predicts **head** and **hydraulic "
+        "efficiency** at the best-efficiency point from impeller geometry — in "
+        "milliseconds instead of the hours a CFD solve would take."
+    )
+
+if LOGO_SIDE.exists():
+    st.sidebar.image(str(LOGO_SIDE), use_container_width=True)
 
 with st.expander("**About this tool** — problem, system boundaries and capabilities",
                  expanded=True):
